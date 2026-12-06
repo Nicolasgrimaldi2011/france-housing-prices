@@ -15,13 +15,13 @@ Nicolas Grimaldi, individual project (non-attending student)
     - This is to start the whole system (Docker Desktop must be running)
     - The command creates the images and starts the three containers in the right order
     - The first start downloads the 4 DVF files from data.gouv.fr (about 300 MB) and loads them into the database. It takes about 5 to 7 minutes.
-6. Once the containers are running, open your web browser and go to http://localhost:8501 to see the dashboard. 
+6. When the loader has finished (the terminal shows `loader-1 exited with code 0`), open your web browser and go to http://localhost:8501 to see the dashboard.
 
 ## Data
 **Source:** "Demandes de valeurs foncières" (DVF), published by the French tax administration (DGFiP) on the official French open data portal data.gouv.fr: https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres/
 (last update used: October 2026)
 
-**Content:** It lists all the property sales in France. Each row is one part of a sale (for example a flat, or the cellar sold with it), with the date, the price, the town, the type of property and the surface. I use 4 years, from 2022 to 2025. There is one zip file per year, around 60-85 MB each (about 450-600 MB each once unzipped). In total, there are almost 16 million rows.
+**Content:** It lists all the property sales in France. Each row is one part of a sale (for example a flat, or the cellar sold with it), with the date, the price, the town, the type of property and the surface. I use 4 years, from 2022 to 2025. There is one zip file per year, around 60-85 MB each (about 470-630 MB each once unzipped). In total, there are almost 16 million rows.
 
 **Licence:** The data is under the Licence Ouverte 2.0: it can be used, modified and shared freely, as long as the source and the date of the last update are mentioned. Because the sales could be linked to real people, it is forbidden to try to identify them. This project only shows results per town (median prices), never single sales.
 
@@ -35,7 +35,7 @@ After loading, the loader runs `sql/clean.sql` and keeps only clean sales in a n
 - a price per m² between 500 and 25,000 € (to remove symbolic sales like 1 €),
 - a surface of at least 9 m².
 
-This keeps 2,959,106 sales out of 4,607,751. The analysis queries are in `sql/queries.sql`.
+This keeps 2,959,106 rows out of 4,607,751. The analysis queries are in `sql/queries.sql`.
 
 ## Dashboard
 Once everything is loaded, the dashboard opens at http://localhost:8501. It shows:
@@ -49,14 +49,14 @@ Once everything is loaded, the dashboard opens at http://localhost:8501. It show
 - **loader**: downloads the DVF files, cleans them and puts them in the database, then stops
 - **app**: Streamlit dashboard, reads the database and shows the results
 
-**Why PostgreSQL:** every DVF sale has the same columns (date, price, town, type of property, surface), so the data fits well in a SQL table with a fixed structure. The main questions of the project are groupings and averages, such as the median price per m² by town and by year, which SQL does very well. PostgreSQL also runs as its own container, so the loader and the dashboard can both connect to the same database over the Docker network.
+**Why PostgreSQL:** every DVF sale has the same columns (date, price, town, type of property, surface), so the data fits well in a SQL table with a fixed structure. The main questions of the project are groupings and medians, such as the median price per m² by town and by year, which SQL does very well. PostgreSQL also runs as its own container, so the loader and the dashboard can both connect to the same database over the Docker network.
 
 ## Measurements
 
 Measured with `measure/benchmark.py`, the loader output and `docker stats`.
-Laptop: Intel i5-1335U, 16 GB RAM (7.6 GB available to Docker), plugged in, other programs closed.
+Laptop: Intel i5-1335U, 16 GB RAM (7.6 GiB available to Docker), plugged in, other programs closed.
 Load and cleaning times: average of 3 runs. Memory: peak seen in one run with `docker stats`.
-To run the benchmark: set `YEARS` in `.env` (e.g. `YEARS=2025` for 25%), run `docker compose down -v` and `docker compose up`, then `docker compose run --rm --no-deps loader python /measure/benchmark.py`.
+To run the benchmark: set `YEARS` in `.env` (e.g. `YEARS=2025` for 25%), run `docker compose down -v` and `docker compose up -d`, then `docker compose run --rm --no-deps loader python /measure/benchmark.py`.
 
 | | 25% (2025) | 50% (2024-2025) | 100% (2022-2025) |
 |---|---|---|---|
